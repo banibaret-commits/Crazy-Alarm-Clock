@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/math_question.dart';
 import '../services/alarm_sound.dart';
 import 'alarm_screen.dart';
+import 'progress_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.questionFactory, this.alarmSound});
@@ -13,7 +14,22 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Crazy Alarm Clock')),
+      appBar: AppBar(
+        title: const Text('Crazy Alarm Clock'),
+        actions: [
+          IconButton(
+            tooltip: 'My progress',
+            icon: const Icon(Icons.bar_chart),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ProgressScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: Padding(
