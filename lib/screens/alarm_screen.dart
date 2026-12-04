@@ -3,14 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/math_question.dart';
+import '../models/alarm.dart';
 import '../services/alarm_sound.dart';
+import '../services/alarm_database.dart';
+import '../services/alarm_scheduler.dart';
 import 'math_challenge_screen.dart';
 
 class AlarmDemoScreen extends StatefulWidget {
-  const AlarmDemoScreen({super.key, this.questionFactory, this.alarmSound});
+  const AlarmDemoScreen({
+    super.key,
+    this.questionFactory,
+    this.alarmSound,
+    this.alarmId,
+  });
 
   final MathQuestion Function()? questionFactory;
   final AlarmSound? alarmSound;
+  final int? alarmId;
 
   @override
   State<AlarmDemoScreen> createState() => _AlarmDemoScreenState();
@@ -19,68 +28,135 @@ class AlarmDemoScreen extends StatefulWidget {
 class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
   bool _isRinging = true;
   bool _challengeOpen = false;
-  late final AlarmSound _sound;
-  late Future<void> _soundStart;
+
+  AlarmSound? _sound;
+  Future<void>? _soundStart;
+
   String? _audioError;
+  int _mathCount = 3;
 
   @override
   void initState() {
     super.initState();
-    _sound = widget.alarmSound ?? LoopingAlarmSound();
-    _soundStart = _startAudio();
+    _loadAlarmAndStartAudio();
+  }
+
+  Future<void> _loadAlarmAndStartAudio() async {
+    try {
+      Alarm? alarm;
+
+      if (widget.alarmId != null) {
+        alarm = await AlarmDatabase.instance.getAlarmById(
+          widget.alarmId!,
+        );
+      }
+
+      if (!mounted) return;
+
+      if (alarm != null) {
+        setState(() {
+          _mathCount = alarm!.mathCount.clamp(1, 3);
+        });
+      }
+
+      _sound = widget.alarmSound ??
+          LoopingAlarmSound(
+            song: alarm?.song ?? 'alarm.m4a',
+          );
+
+      _soundStart = _startAudio();
+      await _soundStart;
+    } catch (error) {
+      debugPrint('Failed to initialize alarm: $error');
+
+      if (mounted) {
+        setState(() {
+          _audioError = 'Could not start the alarm sound.';
+        });
+      }
+    }
   }
 
   Future<void> _startAudio() async {
     try {
-      await _sound.start();
+      await _sound?.start();
     } catch (error) {
       debugPrint('Failed to play alarm audio: $error');
+
       if (mounted) {
-        setState(() => _audioError = 'Could not play the alarm sound.');
+        setState(() {
+          _audioError = 'Could not play the alarm sound.';
+        });
       }
+    }
+  }
+
+  Future<void> _disposeSound() async {
+    try {
+      await _soundStart;
+      await _sound?.dispose();
+    } catch (error) {
+      debugPrint('Failed to release alarm audio: $error');
     }
   }
 
   @override
   void dispose() {
-    // Wait for audio initialization before releasing its resources.
-    unawaited(_soundStart.then((_) => _sound.dispose()).catchError((Object error) {
-      debugPrint('Failed to release alarm audio: $error');
-    }));
+    unawaited(_disposeSound());
     super.dispose();
   }
 
   Future<void> _requestDismissal() async {
     if (!_isRinging || _challengeOpen) return;
 
-    setState(() => _challengeOpen = true);
+    setState(() {
+      _challengeOpen = true;
+    });
+
     final solved = await showMathChallenge(
       context,
       question: widget.questionFactory?.call(),
+      questionCount: _mathCount,
     );
+
     if (!mounted) return;
 
-    // Keep the same audio player looping while the challenge is open.
-    // Only a successful result from the challenge may stop it.
     if (solved) {
       try {
+        // Stop the Flutter ringtone.
         await _soundStart;
-        await _sound.stop();
+        await _sound?.stop();
+
+        // Load the saved alarm and schedule its next occurrence.
+        if (widget.alarmId != null) {
+          final alarm = await AlarmDatabase.instance.getAlarmById(
+            widget.alarmId!,
+          );
+
+          if (alarm != null && alarm.enabled) {
+            await AlarmScheduler.instance.scheduleAlarm(alarm);
+          }
+        }
       } catch (error) {
-        debugPrint('Failed to stop alarm audio: $error');
+        debugPrint('Failed to stop or reschedule alarm: $error');
+
         if (mounted) {
           setState(() {
             _challengeOpen = false;
-            _audioError = 'Could not stop the audio. Please try again.';
+            _audioError =
+                'Could not completely stop the alarm. Please try again.';
           });
         }
+
         return;
       }
     }
+
     if (!mounted) return;
 
     setState(() {
       _challengeOpen = false;
+
       if (solved) {
         _isRinging = false;
         _audioError = null;
@@ -91,6 +167,7 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final statusColor =
         _isRinging ? theme.colorScheme.error : Colors.green.shade700;
 
@@ -98,7 +175,7 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
       canPop: !_isRinging,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Alarm'),
+          title: const Text('Alarm Ringing'),
           automaticallyImplyLeading: false,
         ),
         body: SafeArea(
@@ -128,8 +205,8 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
                     const SizedBox(height: 12),
                     Text(
                       _isRinging
-                          ? 'Press Turn off alarm to start the math challenge.'
-                          : 'All three answers correct! You completed the challenge.',
+                          ? 'Tap to solve $_mathCount math problems and turn off the alarm.'
+                          : 'Challenge completed successfully!',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32),
@@ -149,12 +226,10 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
                       Text(
                         _audioError!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: theme.colorScheme.error),
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                        ),
                       ),
-                    const Text(
-                      'Prototype: looping audio, no scheduled alarm.',
-                      textAlign: TextAlign.center,
-                    ),
                   ],
                 ),
               ),
