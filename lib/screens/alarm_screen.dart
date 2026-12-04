@@ -8,6 +8,9 @@ import '../services/alarm_sound.dart';
 import '../services/alarm_database.dart';
 import '../services/alarm_scheduler.dart';
 import 'math_challenge_screen.dart';
+import '../models/progress_models.dart';
+import '../services/progress_service.dart';
+import 'session_reward_dialog.dart';
 
 class AlarmDemoScreen extends StatefulWidget {
   const AlarmDemoScreen({
@@ -121,6 +124,8 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
 
     if (!mounted) return;
 
+    SessionResult? reward;
+
     if (solved) {
       try {
         // Stop the Flutter ringtone.
@@ -150,8 +155,16 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
 
         return;
       }
-    }
 
+      // record the session only after the alarm stopped successfully.
+      // Separate try/catch so a stats failure never keeps the alarm ringing.
+      try {
+        reward = await ProgressService.instance
+            .recordSession(equationsSolved: _mathCount);
+      } catch (error) {
+        debugPrint('Could not record session: $error');
+      }
+    }
     if (!mounted) return;
 
     setState(() {
@@ -162,6 +175,11 @@ class _AlarmDemoScreenState extends State<AlarmDemoScreen> {
         _audioError = null;
       }
     });
+
+    // show the XP / level-up popup after the screen has updated.
+    if (reward != null && mounted) {
+      await showSessionReward(context, reward);
+    }
   }
 
   @override
