@@ -1,6 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
 
-/// Kept independent of the challenge so the real alarm service can replace it.
 abstract class AlarmSound {
   Future<void> start();
   Future<void> stop();
@@ -9,11 +8,14 @@ abstract class AlarmSound {
 
 class LoopingAlarmSound implements AlarmSound {
   final AudioPlayer _player = AudioPlayer();
+  final String song;
+
+  LoopingAlarmSound({this.song = 'alarm.m4a'});
 
   @override
   Future<void> start() async {
     await _player.setReleaseMode(ReleaseMode.loop);
-    await _player.play(AssetSource('sounds/alarm.m4a'));
+    await _player.play(AssetSource('sounds/$song'));
   }
 
   @override

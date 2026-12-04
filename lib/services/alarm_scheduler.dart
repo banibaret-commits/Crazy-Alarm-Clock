@@ -1,4 +1,3 @@
-
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -36,21 +35,21 @@ class AlarmScheduler {
       },
     );
 
-    await notifications
+    final androidPlugin = notifications
         .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+        AndroidFlutterLocalNotificationsPlugin>();
 
-    await notifications
-        .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestExactAlarmsPermission();
+    await androidPlugin?.requestNotificationsPermission();
+    await androidPlugin?.requestExactAlarmsPermission();
+    await androidPlugin?.requestFullScreenIntentPermission();
   }
 
   Future<void> scheduleAlarm(Alarm alarm) async {
-    if (alarm.id == null || !alarm.enabled) return;
+    if (alarm.id == null) return;
 
     await cancelAlarm(alarm.id!);
+
+    if (!alarm.enabled) return;
 
     for (int day = 0; day < alarm.days.length; day++) {
       if (!alarm.days[day]) continue;
@@ -80,17 +79,22 @@ class AlarmScheduler {
         scheduledDate: scheduledDate,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'crazy_alarm_channel',
+            'crazy_alarm_sound_v2',
             'Crazy Alarm',
-            channelDescription: 'Scheduled alarm notifications',
+            channelDescription: 'Crazy Alarm Clock notifications',
             importance: Importance.max,
-            priority: Priority.high,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.alarm,
+            visibility: NotificationVisibility.public,
+            fullScreenIntent: true,
+            ongoing: true,
+            autoCancel: false,
+            playSound: true,
+            sound: const RawResourceAndroidNotificationSound('alarm'),
           ),
         ),
-        androidScheduleMode:
-        AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents:
-        DateTimeComponents.dayOfWeekAndTime,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         payload: alarm.id.toString(),
       );
     }

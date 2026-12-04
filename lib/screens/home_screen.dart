@@ -219,11 +219,17 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(12),
         child: OutlinedButton.icon(
-          onPressed: () {
+          onPressed: () async {
+            // Fetch alarms from database to pass a valid ID for testing
+            final savedAlarms = await AlarmDatabase.instance.getAlarms();
+            if (!mounted) return;
+
+            final testAlarmId = savedAlarms.isNotEmpty ? savedAlarms.first.id : null;
+
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const AlarmDemoScreen(),
+                builder: (_) => AlarmDemoScreen(alarmId: testAlarmId),
               ),
             );
           },

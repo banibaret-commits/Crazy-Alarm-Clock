@@ -1,37 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import '../models/math_question.dart';
 
-/// Returns true only after all three correct answers. Any other result is not success.
 Future<bool> showMathChallenge(
-  BuildContext context, {
-  MathQuestion? question,
-}) async {
+    BuildContext context, {
+      MathQuestion? question,
+      int questionCount = 3,
+    }) async {
   final solved = await Navigator.of(context).push<bool>(
     MaterialPageRoute<bool>(
       fullscreenDialog: true,
       builder: (_) => MathChallengeScreen(
         question: question ?? MathQuestion.random(),
+        questionCount: questionCount,
       ),
     ),
   );
+
   return solved == true;
 }
 
 class MathChallengeScreen extends StatefulWidget {
-  const MathChallengeScreen({super.key, required this.question});
+  const MathChallengeScreen({
+    super.key,
+    required this.question,
+    this.questionCount = 3,
+  });
 
   final MathQuestion question;
+  final int questionCount;
 
   @override
-  State<MathChallengeScreen> createState() => _MathChallengeScreenState();
+  State<MathChallengeScreen> createState() =>
+      _MathChallengeScreenState();
 }
 
-class _MathChallengeScreenState extends State<MathChallengeScreen> {
+class _MathChallengeScreenState
+    extends State<MathChallengeScreen> {
   final _answerController = TextEditingController();
   String? _error;
-  static const _questionCount = 3;
+  late final int _questionCount;
   late final List<MathQuestion> _questions;
   int _currentIndex = 0;
   bool _solved = false;
@@ -39,14 +47,18 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
   @override
   void initState() {
     super.initState();
+
+    _questionCount = widget.questionCount;
     _questions = [widget.question];
 
-    // Generate two additional, distinct multiplication questions.
     while (_questions.length < _questionCount) {
       final next = MathQuestion.random();
-      if (!_questions.any((q) =>
-          (q.first == next.first && q.second == next.second) ||
-          (q.first == next.second && q.second == next.first))) {
+
+      if (!_questions.any(
+            (q) =>
+        (q.first == next.first && q.second == next.second) ||
+            (q.first == next.second && q.second == next.first),
+      )) {
         _questions.add(next);
       }
     }
@@ -59,9 +71,8 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
 
     if (!_questions[_currentIndex].isCorrect(input)) {
       setState(() {
-        _error = input.isEmpty
-            ? 'Enter an answer first.'
-            : 'Incorrect! Try again.';
+        _error =
+        input.isEmpty ? 'Enter an answer first.' : 'Incorrect! Try again.';
       });
       return;
     }
@@ -75,9 +86,8 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
       return;
     }
 
-    // All three questions are now solved.
     setState(() => _solved = true);
-    // Allow the new PopScope value to take effect before closing the route.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).pop(true);
@@ -100,7 +110,7 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Math challenge'),
-          automaticallyImplyLeading: false, // No Back or Close button.
+          automaticallyImplyLeading: false,
         ),
         body: SafeArea(
           child: Center(
@@ -112,8 +122,11 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.lock_clock, size: 64,
-                        color: theme.colorScheme.primary),
+                    Icon(
+                      Icons.lock_clock,
+                      size: 64,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(height: 18),
                     Text(
                       'Wake up!',
@@ -122,7 +135,7 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'The alarm is still ringing. Solve all three equations to turn it off.',
+                      'Solve all equations to turn off the alarm.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -153,7 +166,9 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
                       controller: _answerController,
                       enabled: !_solved,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _submitAnswer(),
                       decoration: InputDecoration(
@@ -170,11 +185,6 @@ class _MathChallengeScreenState extends State<MathChallengeScreen> {
                         padding: EdgeInsets.symmetric(vertical: 14),
                         child: Text('Submit answer'),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'The challenge cannot be dismissed with the Back button.',
-                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),

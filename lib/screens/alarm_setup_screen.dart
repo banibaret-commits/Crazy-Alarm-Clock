@@ -9,39 +9,28 @@ class AlarmSetupScreen extends StatefulWidget {
 }
 
 class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
+  static const Color teamBlue = Color(0xFF355CAA);
+
   TimeOfDay selectedTime = TimeOfDay.now();
 
-  final List<bool> selectedDays = [
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
-  ];
+  final List<bool> selectedDays = List<bool>.filled(7, false);
 
   final List<String> weekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
+    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
   ];
 
   String selectedSong = 'alarm.m4a';
+
   final List<String> availableSongs = [
     'alarm.m4a',
     'bell_ring.m4a',
     'digital_beep.m4a',
   ];
 
-  double mathCount = 3.0; // Horizontal slider selector for math problems
+  int mathCount = 3;
 
   Future<void> chooseTime() async {
-    final TimeOfDay? picked = await showTimePicker(
+    final picked = await showTimePicker(
       context: context,
       initialTime: selectedTime,
     );
@@ -68,7 +57,7 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
       minute: selectedTime.minute,
       days: List<bool>.from(selectedDays),
       song: selectedSong,
-      mathCount: mathCount.toInt(),
+      mathCount: mathCount,
     );
 
     Navigator.pop(context, alarm);
@@ -76,8 +65,6 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color teamBlue = Color(0xFF355CAA);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Set Alarm'),
@@ -87,7 +74,6 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(height: 10),
             const Text(
@@ -133,10 +119,9 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: selectedSong,
+              initialValue: selectedSong,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               ),
               items: availableSongs.map((song) {
                 return DropdownMenuItem(
@@ -154,26 +139,32 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
             ),
             const SizedBox(height: 25),
             Text(
-              'Math Problems to Solve: ${mathCount.toInt()}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'Horizontal volume style selector',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              'Math Questions: $mathCount',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             Slider(
-              value: mathCount,
+              value: mathCount.toDouble(),
               min: 1,
-              max: 5,
-              divisions: 4,
+              max: 3,
+              divisions: 2,
               activeColor: teamBlue,
-              label: '${mathCount.toInt()} problems',
+              label: '$mathCount questions',
               onChanged: (value) {
                 setState(() {
-                  mathCount = value;
+                  mathCount = value.round();
                 });
               },
+            ),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('1 question'),
+                Text('2 questions'),
+                Text('3 questions'),
+              ],
             ),
             const SizedBox(height: 30),
             SizedBox(
