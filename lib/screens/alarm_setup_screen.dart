@@ -23,8 +23,8 @@ class _AlarmSetupScreenState extends State<AlarmSetupScreen> {
 
   final List<String> availableSongs = [
     'alarm.m4a',
-    'bell_ring.m4a',
-    'digital_beep.m4a',
+    'rooster.wav',
+    'alert.wav',
   ];
 
   int mathCount = 3;

@@ -1,9 +1,9 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/alarm.dart';
 import '../services/alarm_database.dart';
 import '../services/alarm_scheduler.dart';
-import 'alarm_screen.dart';
 import 'alarm_setup_screen.dart';
 import 'progress_screen.dart';
 
@@ -43,22 +43,25 @@ class _HomeScreenState extends State<HomeScreen> {
         isLoading = false;
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not load alarms: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load alarms: $error')),
+      );
     }
   }
 
   Future<void> addAlarm() async {
     final Alarm? newAlarm = await Navigator.push<Alarm>(
       context,
-      MaterialPageRoute(builder: (_) => const AlarmSetupScreen()),
+      MaterialPageRoute(
+        builder: (_) => const AlarmSetupScreen(),
+      ),
     );
 
     if (newAlarm == null) return;
 
     try {
       final id = await AlarmDatabase.instance.insertAlarm(newAlarm);
+
       final savedAlarm = Alarm(
         id: id,
         hour: newAlarm.hour,
@@ -70,13 +73,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       await AlarmScheduler.instance.scheduleAlarm(savedAlarm);
-      await loadAlarms(); // This refreshes the home screen list immediately
+      await loadAlarms();
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not save alarm: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save alarm: $error')),
+      );
     }
   }
 
@@ -98,9 +101,9 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not update alarm: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update alarm: $error')),
+      );
     }
   }
 
@@ -114,9 +117,9 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not delete alarm: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete alarm: $error')),
+      );
     }
   }
 
@@ -132,7 +135,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String formatTime(Alarm alarm) {
-    return TimeOfDay(hour: alarm.hour, minute: alarm.minute).format(context);
+    return TimeOfDay(
+      hour: alarm.hour,
+      minute: alarm.minute,
+    ).format(context);
   }
 
   @override
@@ -151,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
               MaterialPageRoute(
                 builder: (_) => ProgressScreen(
                   alarmCountLoader: () async =>
-                      (await AlarmDatabase.instance.getAlarms()).length,
+                  (await AlarmDatabase.instance.getAlarms()).length,
                 ),
               ),
             ),
@@ -161,93 +167,74 @@ class _HomeScreenState extends State<HomeScreen> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : alarms.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No alarms yet.\nTap + to create your first alarm.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: alarms.length,
-                  itemBuilder: (context, index) {
-                    final alarm = alarms[index];
+          ? const Center(
+        child: Text(
+          'No alarms yet.\nTap + to create your first alarm.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 18),
+        ),
+      )
+          : ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: alarms.length,
+        itemBuilder: (context, index) {
+          final alarm = alarms[index];
 
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      child: ListTile(
-                        title: Text(
-                          formatTime(alarm),
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 4),
-                            Text('Days: ${formatDays(alarm.days)}'),
-                            Text(
-                              'Song: ${alarm.song} | Math Problems: ${alarm.mathCount}',
-                            ),
-                          ],
-                        ),
-                        isThreeLine: true,
-                        leading:
-                            const Icon(Icons.alarm, color: teamBlue, size: 32),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Switch(
-                              value: alarm.enabled,
-                              activeColor: teamBlue,
-                              onChanged: (value) {
-                                toggleAlarm(alarm, value);
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'Delete alarm',
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                              ),
-                              onPressed: () => deleteAlarm(alarm),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+          return Card(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            child: ListTile(
+              title: Text(
+                formatTime(alarm),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
                 ),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 4),
+                  Text('Days: ${formatDays(alarm.days)}'),
+                  Text(
+                    'Song: ${alarm.song} | Math Problems: ${alarm.mathCount}',
+                  ),
+                ],
+              ),
+              isThreeLine: true,
+              leading: const Icon(
+                Icons.alarm,
+                color: teamBlue,
+                size: 32,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Switch(
+                    value: alarm.enabled,
+                    activeColor: teamBlue,
+                    onChanged: (value) {
+                      toggleAlarm(alarm, value);
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Delete alarm',
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: Colors.red,
+                    ),
+                    onPressed: () => deleteAlarm(alarm),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: addAlarm,
         backgroundColor: teamBlue,
         foregroundColor: Colors.white,
         child: const Icon(Icons.add),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(12),
-        child: OutlinedButton.icon(
-          onPressed: () async {
-            // Fetch alarms from database to pass a valid ID for testing
-            final savedAlarms = await AlarmDatabase.instance.getAlarms();
-            if (!mounted) return;
-
-            final testAlarmId =
-                savedAlarms.isNotEmpty ? savedAlarms.first.id : null;
-
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AlarmDemoScreen(alarmId: testAlarmId),
-              ),
-            );
-          },
-          icon: const Icon(Icons.play_arrow),
-          label: const Text('Simulate alarm'),
-        ),
       ),
     );
   }

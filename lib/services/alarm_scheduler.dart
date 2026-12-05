@@ -1,3 +1,4 @@
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -51,6 +52,9 @@ class AlarmScheduler {
 
     if (!alarm.enabled) return;
 
+    final soundName = alarm.song.split('.').first;
+    final channelId = 'crazy_alarm_$soundName';
+
     for (int day = 0; day < alarm.days.length; day++) {
       if (!alarm.days[day]) continue;
 
@@ -77,10 +81,10 @@ class AlarmScheduler {
         title: 'Crazy Alarm!',
         body: 'Time to wake up. Solve the math challenge!',
         scheduledDate: scheduledDate,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            'crazy_alarm_sound_v2',
-            'Crazy Alarm',
+            channelId,
+            'Crazy Alarm - $soundName',
             channelDescription: 'Crazy Alarm Clock notifications',
             importance: Importance.max,
             priority: Priority.max,
@@ -90,7 +94,7 @@ class AlarmScheduler {
             ongoing: true,
             autoCancel: false,
             playSound: true,
-            sound: const RawResourceAndroidNotificationSound('alarm'),
+            sound: RawResourceAndroidNotificationSound(soundName),
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
