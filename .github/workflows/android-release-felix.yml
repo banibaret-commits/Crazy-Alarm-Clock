@@ -1,4 +1,4 @@
-# Personal workflow for Felix.
+# Personal workflow for Felix. Creates an android release.
 name: Android Release - Felix
 
 on:
