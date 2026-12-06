@@ -35,3 +35,6 @@ jobs:
 
       - name: Run widget tests
         run: flutter test test/widget_test.dart
+
+      - name: Run alarm setup tests
+        run: flutter test test/alarm_setup_test.dart
