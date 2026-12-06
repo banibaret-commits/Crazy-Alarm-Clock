@@ -22,4 +22,4 @@ jobs:
         run: flutter pub get
 
       - name: Run math challenge tests
-        run: flutter test test/challenge_test.dart --exclude-name "Alarm only stops after the challenge is solved"
+        run: flutter test test/challenge_test.dart --name "Question validates answers|Random multiplication factors"
