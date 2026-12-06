@@ -67,3 +67,8 @@ flutter test
 Widget tests inject a fake sound player to verify the home page is silent,
 ringing continues during the challenge, and only the third correct answer
 stops playback.
+
+## Work Distribution
+- <b>Elisha (banibaret-commits)</b> : Alarm creation and peristance (home_screen + alarm_setup_screen + alarm model)
+- <b>Simon (Sares03)</b> : Alarm trigger and logic (alarm_screen + math_challenge_screen + math_question model)
+- <b>Felix (pfelix7)</b> : Gamification and statistics (session_reward_dialogue + progress_screen + progress_models)
