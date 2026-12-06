@@ -1,4 +1,3 @@
-
 name: Elisha - Flutter Tests
 
 on:
@@ -10,7 +9,7 @@ on:
 
 jobs:
   test:
-    name: Run All Flutter Tests
+    name: Run All Three Test Files
     runs-on: ubuntu-latest
 
     steps:
@@ -26,5 +25,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Run all automated tests
-        run: flutter test
+      - name: Run challenge tests
+        run: flutter test test/challenge_test.dart
+
+      - name: Run alarm app tests
+        run: flutter test test/alarm_app_test.dart
+
+      - name: Run widget tests
+        run: flutter test test/widget_test.dart
