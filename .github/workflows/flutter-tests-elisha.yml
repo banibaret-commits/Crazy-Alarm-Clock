@@ -2,6 +2,8 @@ name: Elisha - Flutter Tests
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'elisha-v*'
   pull_request:
