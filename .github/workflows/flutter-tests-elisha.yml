@@ -1,4 +1,3 @@
-
 name: Elisha - Flutter Tests and Android Release
 
 on:
@@ -62,7 +61,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ELISHA_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/elisha-upload-key.jks"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: ELISHA_KEYSTORE_BASE64 secret is empty! Check Settings > Secrets and variables > Actions > Repository secrets."
+            exit 1
+          fi
+          echo "Received secret length: ${#KEYSTORE_BASE64}"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode --ignore-garbage > "$RUNNER_TEMP/elisha-upload-key.jks"
+          ls -lh "$RUNNER_TEMP/elisha-upload-key.jks"
 
       - name: Create signing properties
         env:
