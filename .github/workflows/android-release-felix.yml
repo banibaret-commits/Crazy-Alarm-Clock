@@ -1,0 +1,152 @@
+# Personal workflow for Felix. Creates an android release.
+name: Android Release - Felix
+
+on:
+  # Tag push: tests -> signed build -> GitHub Release
+  push:
+    tags:
+      - 'felix-v*'
+  # Manual run: tests -> signed build -> downloadable artifact only (no release)
+  workflow_dispatch:
+
+env:
+  APP_NAME: crazy-alarm-clock
+  OWNER_ID: felix
+
+jobs:
+  test:
+    name: Run automated tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install SQLite library
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      # A failing test makes this step (and the whole workflow) fail,
+      # so the build and release jobs below never run.
+      - name: Run the full test suite
+        run: flutter test --reporter expanded --file-reporter json:test-results.json
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-felix
+          path: test-results.json
+
+  build:
+    name: Build signed APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The tag must match pubspec.yaml, 
+      - name: Check tag matches pubspec version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#${OWNER_ID}-v}"
+          PUBSPEC_VERSION="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' | tr -d '[:space:]')"
+          echo "Tag version: $TAG_VERSION / pubspec version: $PUBSPEC_VERSION"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match pubspec.yaml ($PUBSPEC_VERSION)"
+            exit 1
+          fi
+
+      # Secrets are never printed; they are written to files that only exist on the runner.
+      - name: Restore signing key
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FELIX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FELIX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FELIX_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FELIX_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Name the APK
+        shell: bash
+        run: |
+          VERSION="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//' | tr -d '[:space:]')"
+          APK="${APP_NAME}-${OWNER_ID}-v${VERSION}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$APK"
+          echo "APK_FILE=$APK" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-felix
+          path: ${{ env.APK_FILE }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    # Publishes only from this member's own tags.
+    if: startsWith(github.ref, 'refs/tags/felix-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-felix
+
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Crazy Alarm Clock - first release
+
+          Math-based alarm clock: solve multiplication problems to turn off the alarm.
+
+          **Features**
+          - Create, edit, enable/disable and delete alarms (saved in SQLite)
+          - Local notifications schedule each alarm on its selected days
+          - Math challenge must be solved to stop the ringing
+          - Progress screen: XP, levels, streaks, weekly chart, calendar and badges
+          NOTES
+          gh release create "$GITHUB_REF_NAME" ./*.apk \
+            --title "Crazy Alarm Clock ${GITHUB_REF_NAME}" \
+            --notes-file notes.md

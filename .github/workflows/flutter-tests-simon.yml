@@ -1,11 +1,17 @@
-name: Flutter Tests
+name: Android Build - Simon
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+env:
+  APP_NAME: crazy-alarm-clock
+  OWNER_ID: simon
 
 jobs:
   test:
+    name: Run math challenge tests
     runs-on: ubuntu-latest
 
     steps:
@@ -21,5 +27,71 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Install SQLite library
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
       - name: Run math challenge tests
         run: flutter test test/challenge_test.dart --name "Question validates answers|Random multiplication factors"
+
+  build:
+    name: Build Simon APK
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --debug
+
+      - name: Rename APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk "${APP_NAME}-${OWNER_ID}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-simon
+          path: crazy-alarm-clock-simon.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish Simon Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/simon-v')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-simon
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            ./crazy-alarm-clock-simon.apk \
+            --title "Crazy Alarm Clock - ${GITHUB_REF_NAME}" \
+            --generate-notes
