@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   release:
-    if: startsWith(github.ref, 'refs/tags/elisha-v')
+    if: startsWith(github.ref, 'refs/tags/elisha-v') || github.event_name == 'workflow_dispatch'
     name: Build and Publish Elisha APK
     runs-on: ubuntu-latest
 
@@ -63,8 +63,16 @@ jobs:
       - name: Get release version
         id: version
         run: |
-          VERSION="${GITHUB_REF_NAME#elisha-v}"
+          if [[ "$GITHUB_REF" == refs/tags/elisha-v* ]]; then
+            VERSION="${GITHUB_REF_NAME#elisha-v}"
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            VERSION="1.0.0"
+            RELEASE_TAG="elisha-v${VERSION}"
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Rename APK
         env:
@@ -79,14 +87,21 @@ jobs:
           name: Crazy-Alarm-Clock-elisha-v${{ steps.version.outputs.version }}
           path: Crazy-Alarm-Clock-elisha-v${{ steps.version.outputs.version }}.apk
 
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            "Crazy-Alarm-Clock-elisha-v${VERSION}.apk" \
-            --title "Crazy Alarm Clock - Elisha v${VERSION}" \
-            --notes "Elisha's signed Android release.
+          APK="Crazy-Alarm-Clock-elisha-v${VERSION}.apk"
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK" --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              "$APK" \
+              --title "Crazy Alarm Clock - Elisha v${VERSION}" \
+              --notes "Elisha's signed Android release.
 
           Includes the Crazy Alarm Clock application and its implemented alarm and challenge features."
+          fi
