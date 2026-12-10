@@ -1,6 +1,7 @@
 name: Elisha - Flutter Tests and Android Release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
